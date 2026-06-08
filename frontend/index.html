@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess Opening Coach AI</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <!-- Background chess pattern -->
+  <div class="bg-pattern" aria-hidden="true"></div>
+
+  <!-- ═══════════════════════════════ LAYOUT ═══════════════════════════════ -->
+  <div class="app-layout">
+
+    <!-- ── SIDEBAR ── -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-icon">♟</span>
+        <span class="sidebar-title">History</span>
+        <button class="sidebar-clear" id="clearHistory" title="Clear history">✕</button>
+      </div>
+      <div class="sidebar-empty" id="historyEmpty">
+        <span class="empty-icon">⏳</span>
+        <p>No analyses yet.<br/>Start by entering moves!</p>
+      </div>
+      <ul class="history-list" id="historyList"></ul>
+    </aside>
+
+    <!-- ── MAIN ── -->
+    <main class="main-content">
+
+      <!-- HEADER -->
+      <header class="site-header">
+        <div class="header-crown">♛</div>
+        <div class="header-text">
+          <h1 class="site-title">Chess Opening<br/><em>Coach AI</em></h1>
+          <p class="site-tagline">Your personal grandmaster in the making</p>
+        </div>
+        <button class="sidebar-toggle" id="sidebarToggle" title="Toggle history">☰</button>
+      </header>
+
+      <!-- INPUT PANEL -->
+      <section class="input-panel card-glass">
+        <div class="input-row">
+          <div class="input-group">
+            <label class="input-label" for="movesInput">
+              <span class="label-icon">⊞</span> Enter Moves
+            </label>
+            <div class="moves-input-wrapper">
+              <input
+                type="text"
+                id="movesInput"
+                class="moves-input"
+                placeholder="e.g. e4   or   e4 e5 Nf3   or   d4 Nf6 c4"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <span class="moves-counter" id="movesCounter">0</span>
+            </div>
+            <div class="error-msg" id="inputError"></div>
+          </div>
+
+          <div class="style-group">
+            <label class="input-label">
+              <span class="label-icon">⚔</span> Playing Style
+            </label>
+            <div class="style-selector">
+              <button class="style-btn" data-style="aggressive" title="Sharp, tactical, attacking chess">
+                <span class="style-emoji">🔥</span>
+                <span class="style-name">Aggressive</span>
+              </button>
+              <button class="style-btn active" data-style="balanced" title="Well-rounded, flexible chess">
+                <span class="style-emoji">⚖️</span>
+                <span class="style-name">Balanced</span>
+              </button>
+              <button class="style-btn" data-style="positional" title="Strategic, long-term chess">
+                <span class="style-emoji">🏰</span>
+                <span class="style-name">Positional</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="analyze-row">
+          <button class="btn-analyze" id="analyzeBtn">
+            <span class="btn-icon">✦</span>
+            <span class="btn-text">Analyze Position</span>
+          </button>
+          <div class="quick-moves">
+            <span class="quick-label">Try:</span>
+            <button class="quick-btn" data-moves="e4">e4</button>
+            <button class="quick-btn" data-moves="e4 e5">e4 e5</button>
+            <button class="quick-btn" data-moves="e4 c5">e4 c5</button>
+            <button class="quick-btn" data-moves="d4 d5">d4 d5</button>
+            <button class="quick-btn" data-moves="d4 Nf6 c4">d4 Nf6 c4</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOADING -->
+      <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-board">
+          <div class="board-spin">
+            <div class="square w"></div><div class="square b"></div><div class="square w"></div><div class="square b"></div>
+            <div class="square b"></div><div class="square w"></div><div class="square b"></div><div class="square w"></div>
+            <div class="square w"></div><div class="square b"></div><div class="square w"></div><div class="square b"></div>
+            <div class="square b"></div><div class="square w"></div><div class="square b"></div><div class="square w"></div>
+          </div>
+        </div>
+        <p class="loading-text" id="loadingText">Consulting the grandmasters…</p>
+      </div>
+
+      <!-- RESULTS AREA -->
+      <section class="results-area" id="resultsArea" style="display:none">
+
+        <!-- Position description -->
+        <div class="position-desc card-glass" id="positionDesc"></div>
+
+        <!-- Opening cards -->
+        <div class="openings-grid" id="openingsGrid"></div>
+
+        <!-- Compare bar -->
+        <div class="compare-bar card-glass" id="compareBar" style="display:none">
+          <span class="compare-label">Compare:</span>
+          <span class="compare-names" id="compareNames"></span>
+          <button class="btn-sm btn-gold" id="runCompareBtn">Compare Openings ⚔</button>
+          <button class="btn-sm btn-ghost" id="clearCompareBtn">Clear</button>
+        </div>
+
+        <!-- Compare result -->
+        <div id="compareResult"></div>
+
+        <!-- Flashcard & Training sections (appended dynamically) -->
+        <div id="extraSections"></div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ═══════════════════════════════ MODALS ═══════════════════════════════ -->
+
+  <!-- Flashcard Modal -->
+  <div class="modal-overlay" id="flashcardModal">
+    <div class="modal card-glass">
+      <button class="modal-close" data-modal="flashcardModal">✕</button>
+      <h2 class="modal-title">📚 Study Flashcards</h2>
+      <div class="flashcard-area" id="flashcardArea"></div>
+    </div>
+  </div>
+
+  <!-- Training Plan Modal -->
+  <div class="modal-overlay" id="trainingModal">
+    <div class="modal card-glass">
+      <button class="modal-close" data-modal="trainingModal">✕</button>
+      <h2 class="modal-title">📅 7-Day Training Plan</h2>
+      <div id="trainingPlanArea"></div>
+    </div>
+  </div>
+
+  <!-- ELI5 Modal -->
+  <div class="modal-overlay" id="eli5Modal">
+    <div class="modal card-glass modal-sm">
+      <button class="modal-close" data-modal="eli5Modal">✕</button>
+      <h2 class="modal-title">🧒 Explain Like I'm 5</h2>
+      <div class="eli5-content" id="eli5Content"></div>
+    </div>
+  </div>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>
